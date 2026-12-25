@@ -49,7 +49,7 @@ struct Splash: View {
         .scaledToFit()
         .frame(width: 120, height: 120)
       VStack(spacing: 8) {
-        Text("FIRST RENT")
+        Text("VAYRO RENT")
           .font(.system(size: 14, weight: .semibold))
           .tracking(3)
           .foregroundStyle(Color(red: 196 / 255, green: 167 / 255, blue: 106 / 255))
@@ -92,6 +92,12 @@ struct SiteWebView: UIViewRepresentable {
     view.backgroundColor = .black
     view.scrollView.backgroundColor = .black
     view.scrollView.contentInsetAdjustmentBehavior = .automatic
+    view.scrollView.minimumZoomScale = 1
+    view.scrollView.maximumZoomScale = 1
+    view.scrollView.bouncesZoom = false
+    view.scrollView.pinchGestureRecognizer?.isEnabled = false
+    view.scrollView.alwaysBounceHorizontal = false
+    view.allowsBackForwardNavigationGestures = false
     context.coordinator.webView = view
     view.load(URLRequest(url: url))
     return view
@@ -154,18 +160,22 @@ struct SiteWebView: UIViewRepresentable {
           decisionHandler(.allow)
           return
         }
-        UIApplication.shared.open(url)
+        let frame = navigationAction.targetFrame
+        if let frame, !frame.isMainFrame {
+          let host = url.host?.lowercased() ?? ""
+          let map = host == "openstreetmap.org" || host.hasSuffix(".openstreetmap.org")
+          decisionHandler(map ? .allow : .cancel)
+          return
+        }
         decisionHandler(.cancel)
         return
       }
-      decisionHandler(.allow)
+      decisionHandler(.cancel)
     }
 
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
       if let url = navigationAction.request.url, isFirstRent(url) {
         webView.load(URLRequest(url: url))
-      } else if let url = navigationAction.request.url {
-        UIApplication.shared.open(url)
       }
       return nil
     }
